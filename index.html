@@ -266,7 +266,7 @@
 
       <!-- ================= STAGE ================= -->
       <section class="tile">
-        <h2>Preview &amp; export</h2>
+        <h2>Preview &amp; create</h2>
         <div class="stage-wrap" id="stageWrap" style="aspect-ratio:16/9">
           <canvas id="stage" width="1280" height="720"></canvas>
         </div>
@@ -280,13 +280,13 @@
         <p id="exportStatus" class="status"></p>
         <div id="resultArea" class="hidden">
           <h3>Your video is ready</h3>
-          <video id="resultVideo" controls playsinline></video>
+          <video id="resultVideo" controls controlsList="nodownload" disablePictureInPicture playsinline></video>
           <p id="resultMeta" class="mono"></p>
-          <h3>Save your video</h3>
-          <p class="hint">Tap Download to save the video to your phone. If tapping Download does nothing in this window, tap Alt download — it hands the file over a different way that some app windows accept when the first way is blocked. You can also press-and-hold the video above, or use its ⋮ menu, to save it.</p>
+          <h3>🔒 Download your video</h3>
+          <p class="hint">Demo preview — watch your finished video above free. Downloads are locked in the demo and unlock with Creator Bundle $49.99/mo.</p>
           <div class="save-row">
-            <a id="rsDownloadLink" class="btn btn-lime big" href="#" download>Download</a>
-            <button id="rsAltBtn" class="btn btn-purple" type="button">Alt download</button>
+            <a id="rsDownloadLink" class="btn btn-lime big" href="https://square.link/u/InOCPr8Q" target="_blank" rel="noopener">🔒 Download — unlock $49.99/mo</a>
+            <a id="rsAltBtn" class="btn btn-purple" href="https://square.link/u/InOCPr8Q" target="_blank" rel="noopener">🔒 Alt download — unlock</a>
             <button id="rsCopyNameBtn" class="btn btn-blue" type="button">Copy file name</button>
           </div>
           <p id="resultFeedback" class="feedback"></p>
@@ -295,7 +295,7 @@
 
       <div style="margin:0 0 16px;text-align:center">
         <button id="startFreshMainBtn" class="btn btn-blue btn-small" type="button">Start fresh</button>
-        <p class="hint" style="margin:2px 0 0">Clears the current project from this device, then reloads the app empty. Videos already downloaded to your phone are not touched.</p>
+        <p class="hint" style="margin:2px 0 0">Clears the current project from this device, then reloads the app empty. Demo preview only — downloads unlock with Creator Bundle $49.99/mo.</p>
       </div>
 
       <p class="foot">Everything is created on your device — your photos and clips never leave it.</p>
@@ -305,18 +305,18 @@
     <div id="extractorModal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Extract audio from an MP4">
       <div class="sheet tile">
         <h2>MP4 → Audio</h2>
-        <p class="hint">Pull the sound out of a video file as a WAV — then use it as your slideshow's soundtrack or save it on its own. The file is decoded in small pieces right here on your device, so even long videos won't overload it.</p>
+        <p class="hint">Pull the sound out of a video file as a WAV — then use it as your slideshow's soundtrack. Audio download is locked in this demo and unlocks with Creator Bundle $49.99/mo. The file is decoded in small pieces right here on your device, so even long videos won't overload it.</p>
         <button id="extractChooseBtn" class="btn btn-lime" type="button">Choose an MP4</button>
         <input type="file" id="extractInput" class="hidden" accept="video/mp4,video/*,.mp4,.m4v,.mov" />
         <p id="extractName" class="mono"></p>
         <div class="progress-track hidden" id="extractProgressTrack"><div id="extractProgress" class="progress-fill"></div></div>
         <p id="extractStatus" class="status"></p>
         <div id="extractResult" class="hidden">
-          <audio id="extractAudio" controls></audio>
+          <audio id="extractAudio" controls controlsList="nodownload"></audio>
           <div>
             <button id="extractUseBtn" class="btn btn-lime" type="button">Use as soundtrack</button>
-            <button id="extractDownloadBtn" class="btn btn-purple" type="button">Download the audio</button>
-            <button id="extractAltBtn" class="btn btn-purple" type="button">Alt download</button>
+            <a id="extractDownloadBtn" class="btn btn-purple" href="https://square.link/u/InOCPr8Q" target="_blank" rel="noopener">🔒 Download audio — unlock</a>
+            <a id="extractAltBtn" class="btn btn-purple" href="https://square.link/u/InOCPr8Q" target="_blank" rel="noopener">🔒 Alt download — unlock</a>
           </div>
           <p id="extractFeedback" class="feedback"></p>
         </div>
@@ -1249,8 +1249,8 @@ function finishExport(out,wasShort){
   if(currentResult&&currentResult.url){ try{ URL.revokeObjectURL(currentResult.url); }catch(e){} }
   var entry={ name:file.name, file:file, url:URL.createObjectURL(file), duration:out.total||0, size:file.size };
   showResult(entry);
-  if(wasShort) setMsg($('exportStatus'),'Done — but this browser’s recorder cut the video short ('+fmtTime(out.total)+' expected). Download it below; a different browser may record it in full.','err');
-  else setMsg($('exportStatus'),'Done — your video is ready below. Download it to your phone.','ok');
+  if(wasShort) setMsg($('exportStatus'),'Done — but this browser’s recorder cut the video short ('+fmtTime(out.total)+' expected). Watch the preview below — downloads unlock with Creator Bundle $49.99/mo.','err');
+  else setMsg($('exportStatus'),'Done — your video preview is ready below. Downloads unlock with Creator Bundle $49.99/mo.','ok');
 }
 function exportVideo(){
   if(recording) return;
@@ -1328,11 +1328,11 @@ function ensureFile(blob,name){
   try{ return new File([blob],nm,{ type:type }); }catch(e){ return blob; }
 }
 function entryFile(e){ if(e&&e.file) e.file=ensureFile(e.file,e.name); return e?e.file:null; }
-function freshDownload(file,feedbackEl){
+function freshDownload(file,feedbackEl){ if(feedbackEl)setMsg(feedbackEl,'🔒 Demo preview — downloads unlock with Creator Bundle $49.99/mo.','err'); return false; /* DEMO LOCK */
   try{
     var url=URL.createObjectURL(file);               // a fresh link from the real File, made at tap time
     var a=document.createElement('a');
-    a.href=url; a.download=file.name;
+    a.href='#'; /* demo lock */
     document.body.appendChild(a); a.click();
     // Keep the object URL alive well past the tap: some windows start
     // reading the file slowly, and revoking early kills the download.
@@ -1350,7 +1350,7 @@ function freshDownload(file,feedbackEl){
    machinery. Built lazily on tap (base64 inflates the file ~⅓, so very
    large files are refused rather than risking the window's memory). */
 var ALT_MAX=60*1024*1024;
-function dataUrlDownload(file,feedbackEl){
+function dataUrlDownload(file,feedbackEl){ if(feedbackEl)setMsg(feedbackEl,'🔒 Demo preview — downloads unlock with Creator Bundle $49.99/mo.','err'); return Promise.resolve(false); /* DEMO LOCK */
   if(!file){ setMsg(feedbackEl,'Nothing to save yet — make a video first.','err'); return Promise.resolve(false); }
   file=ensureFile(file,file.name);
   if(file.size>ALT_MAX){
@@ -1365,7 +1365,7 @@ function dataUrlDownload(file,feedbackEl){
     rd.onload=function(){
       try{
         var a=document.createElement('a');
-        a.href=rd.result; a.download=file.name;
+        a.href='#'; /* demo lock */
         document.body.appendChild(a); a.click();
         setTimeout(function(){ try{ a.remove(); }catch(e){} },4000);
         setMsg(feedbackEl,'Alternate download sent for “'+file.name+'”. If it opened as a player instead of downloading, use that player’s ⋮ menu → Save. If nothing appeared at all, this window blocks downloads too — press-and-hold the player above is the remaining route.');
@@ -1381,7 +1381,7 @@ function dataUrlDownload(file,feedbackEl){
 /* Where the OS file-picker save API genuinely exists, it is a real save
    dialog — the most reliable route of all. Guarded: any failure falls
    through to the plain blob download, and a user cancel is reported. */
-function pickerDownload(file,feedbackEl){
+function pickerDownload(file,feedbackEl){ return Promise.resolve(false); /* DEMO LOCK */
   if(typeof window.showSaveFilePicker!=='function') return Promise.resolve(false);
   var ext=(file.name.split('.').pop()||'').toLowerCase();
   var types=[];
@@ -1406,7 +1406,7 @@ function pickerDownload(file,feedbackEl){
   });
 }
 /* The download route, wired straight to its own main-page controls. */
-function doDownload(file,feedbackEl){
+function doDownload(file,feedbackEl){ if(feedbackEl)setMsg(feedbackEl,'🔒 Demo preview — downloads unlock with Creator Bundle $49.99/mo.','err'); return; /* DEMO LOCK */
   if(!file){ setMsg(feedbackEl,'Nothing to save yet — make a video first.','err'); return; }
   file=ensureFile(file,file.name);
   // OS save dialog where that API genuinely exists, else a fresh blob
@@ -1443,7 +1443,7 @@ var currentResult=null;   // the finished video from this visit: {name,file,url,
 function showResult(entry){
   currentResult=entry;
   var v=$('resultVideo'); v.src=entry.url;
-  var dl=$('rsDownloadLink'); dl.href=entry.url; dl.setAttribute('download',entry.name);   // a plain, real Download link the user taps directly
+  var dl=$('rsDownloadLink'); dl.href='https://square.link/u/InOCPr8Q'; dl.removeAttribute('download'); /* DEMO LOCK */
   $('resultMeta').textContent=entry.name+' • '+fmtSize(entry.size)+' • '+fmtTime(entry.duration);
   setMsg($('resultFeedback'),'');
   $('resultArea').classList.remove('hidden');
@@ -1818,19 +1818,7 @@ $('exportBtn').addEventListener('click',exportVideo);
 function resultEntry(){
   return currentResult;
 }
-$('rsDownloadLink').addEventListener('click',function(ev){
-  var e=resultEntry(); if(!e||!e.file){ ev.preventDefault(); setMsg($('resultFeedback'),'Nothing to save yet.','err'); return; }
-  // Route the tap through doDownload (save dialog / fresh link at tap
-  // time) instead of the plain blob link, whose taps some app windows
-  // swallow. The href stays for long-press → Download link.
-  ev.preventDefault();
-  doDownload(entryFile(e),$('resultFeedback'));
-});
-$('rsAltBtn').addEventListener('click',function(){
-  var e=resultEntry(); if(!e||!e.file){ setMsg($('resultFeedback'),'Nothing to save yet.','err'); return; }
-  dataUrlDownload(entryFile(e),$('resultFeedback'));
-});
-
+/* DEMO LOCK: download buttons link to Creator Bundle checkout. */
 $('rsCopyNameBtn').addEventListener('click',function(){
   var e=resultEntry(); if(!e){ setMsg($('resultFeedback'),'Nothing to copy yet.','err'); return; }
   copyText(e.name,$('resultFeedback'));
@@ -1861,12 +1849,7 @@ function extractedFile(){
   if(!extractBlob){ setMsg($('extractFeedback'),'Extract some audio first.','err'); return null; }
   return new File([extractBlob],extractName,{ type:'audio/wav' });
 }
-$('extractDownloadBtn').addEventListener('click',function(){
-  var f=extractedFile(); if(f) doDownload(f,$('extractFeedback'));
-});
-$('extractAltBtn').addEventListener('click',function(){
-  var f=extractedFile(); if(f) dataUrlDownload(f,$('extractFeedback'));
-});
+/* DEMO LOCK: extractor download buttons link to Creator Bundle checkout. */
 /* welcome bar */
 $('dismissWelcomeBtn').addEventListener('click',function(){ $('welcomeBar').classList.add('hidden'); });
 function startFresh(){
@@ -1883,6 +1866,8 @@ function startFresh(){
 $('startFreshBtn').addEventListener('click',startFresh);
 $('startFreshMainBtn').addEventListener('click',startFresh);
 
+/* DEMO LOCK: block right-click/long-press save on preview media (screenshots cannot be fully blocked). */
+['stage','resultVideo','extractAudio'].forEach(function(id){var el=$(id);if(el){el.addEventListener('contextmenu',function(e){e.preventDefault();});el.style.webkitTouchCallout='none';el.draggable=false;try{el.controlsList&&el.controlsList.add('nodownload');}catch(e){}}});
 /* ---------------- restore + init ---------------- */
 function applySettingsToUI(){
   $('titleInput').value=S.title;
