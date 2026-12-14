@@ -221,8 +221,14 @@
             <button id="openExtractorBtn" class="btn btn-purple" type="button">Extract audio from an MP4</button>
             <button id="removeSoundtrackBtn" class="btn btn-blue hidden" type="button">Remove soundtrack</button>
           </div>
+          <div style="margin-top:10px">
+            <button id="loadFedMusicBtn" class="btn btn-lime" type="button">🎧 Load fed music</button>
+            <button id="loadFedNarrationBtn" class="btn btn-purple" type="button">🎙️ Load fed narration</button>
+          </div>
+          <p class="hint">Fed tracks come straight from Music Studio / Kokoro Narrator on this device — no file download needed. Each loads individually as the soundtrack.</p>
+          <p id="fedTrackStatus" class="feedback" role="status"></p>
           <p id="soundtrackFeedback" class="feedback"></p>
-          <p class="hint">🎙️ <strong>Need narration voices?</strong> <a href="https://manbotservices.github.io/kokoro-narrator/" target="_blank" rel="noopener">Open Kokoro Narrator</a> — serious flow: Kokoro Narrator → Music Studio → Video Creator → Multi-Poster. Your script carries over on this device; preview the voice there, then use the narration as your soundtrack here. Demo downloads are locked and unlock with Creator Bundle $49.99/mo.</p>
+          <p class="hint">🎙️ <strong>Need narration voices?</strong> <a href="https://manbotservices.github.io/kokoro-narrator/" target="_blank" rel="noopener">Open Kokoro Narrator</a> — serious flow: Kokoro Narrator → Music Studio → Video Creator → Multi-Poster. Your script carries over on this device; generate with Kokoro voices there, tap Feed narration to Video Creator, then tap Load fed narration above. Demo downloads are locked and unlock with Creator Bundle $49.99/mo.</p>
         </section>
 
         <section class="tile">
@@ -1923,6 +1929,58 @@ function restore(){
 try{ DB.open().then(function(){ DB.del('project','kokoro-state'); DB.del('exports','list'); }); }catch(e){}
 try{ if(window.caches&&caches.delete){ var cd=caches.delete('vc-voice-v1'); if(cd&&cd.catch) cd.catch(function(){}); } }catch(e){}
 restore();
+
+/* Shared creator-media feed (same manbotservices.github.io origin):
+   IndexedDB 'manbot-creator-media', store 'media',
+   keys 'music_track' and 'narration_track' -> {blob,name,type,updated}.
+   Internal app-to-app feed only — this is NOT a device download. */
+function manbotMediaDB(){return new Promise(function(resolve,reject){
+  if(!window.indexedDB){reject(new Error("IndexedDB is not available in this browser"));return;}
+  var req=indexedDB.open("manbot-creator-media",1);
+  req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains("media"))db.createObjectStore("media");};
+  req.onsuccess=function(){resolve(req.result);};
+  req.onerror=function(){reject(req.error||new Error("Could not open the creator media store"));};
+});}
+function manbotMediaPut(key,blob,name){return manbotMediaDB().then(function(db){return new Promise(function(resolve,reject){
+  var rec={blob:blob,name:name||key,type:(blob&&blob.type)||"audio/wav",updated:Date.now()};
+  var tx=db.transaction("media","readwrite");tx.objectStore("media").put(rec,key);
+  tx.oncomplete=function(){db.close();resolve(rec);};
+  tx.onerror=function(){db.close();reject(tx.error||new Error("Could not save the fed track"));};
+});});}
+function manbotMediaGet(key){return manbotMediaDB().then(function(db){return new Promise(function(resolve,reject){
+  var req=db.transaction("media","readonly").objectStore("media").get(key);
+  req.onsuccess=function(){db.close();resolve(req.result||null);};
+  req.onerror=function(){db.close();reject(req.error||new Error("Could not read the creator media store"));};
+});});}
+
+/* ---------- Load fed music / narration (IDB, individual soundtrack) ---------- */
+function loadFedTrack(key,label,btn){
+  if(btn)btn.disabled=true;
+  setMsg($('fedTrackStatus'),'Looking for fed '+label+' on this device…');
+  manbotMediaGet(key).then(function(rec){
+    if(!rec||!rec.blob)throw new Error('No fed '+label+' found yet — '+(key==='music_track'?'in Music Studio, accept a section, then tap Feed music to Video Creator.':'in Kokoro Narrator, generate with Kokoro voices, then tap Feed narration to Video Creator.'));
+    var name=rec.name||(key==='music_track'?'manbot-music-mix.wav':'kokoro-narration.wav');
+    setSoundtrack(rec.blob,name,key==='music_track'?'fed-music':'fed-narration');
+    var when=rec.updated?(' · fed '+new Date(rec.updated).toLocaleString()):'';
+    setMsg($('fedTrackStatus'),'✅ Loaded fed '+label+' as soundtrack: '+name+when,'ok');
+    setMsg($('soundtrackFeedback'),'Soundtrack added from fed '+label+': '+name,'ok');
+  }).catch(function(err){
+    setMsg($('fedTrackStatus'),'❌ '+String(err&&err.message||err),'err');
+  }).then(function(){if(btn)btn.disabled=false;});
+}
+$('loadFedMusicBtn').addEventListener('click',function(){loadFedTrack('music_track','music',this);});
+$('loadFedNarrationBtn').addEventListener('click',function(){loadFedTrack('narration_track','narration',this);});
+/* Show what's waiting to load, without loading it automatically */
+[['music_track','music'],['narration_track','narration']].forEach(function(pair){
+  manbotMediaGet(pair[0]).then(function(rec){
+    if(rec&&rec.blob){
+      var el=$('fedTrackStatus');
+      var line='🎧 Fed '+pair[1]+' ready: '+(rec.name||pair[0])+(rec.updated?(' · fed '+new Date(rec.updated).toLocaleString()):'')+' — tap Load fed '+pair[1]+' to use it.';
+      el.textContent=el.textContent?(el.textContent+' '+line):line;
+    }
+  }).catch(function(){});
+});
+
 </script>
   </body>
 </html>
